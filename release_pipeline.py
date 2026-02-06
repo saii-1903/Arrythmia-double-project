@@ -54,11 +54,12 @@ def main():
     
     # Copy items
     artifacts = [
-        BASE_DIR / "models_training/outputs/checkpoints/best_model.pth",
+        BASE_DIR / "models_training/outputs/checkpoints/best_model_rhythm.pth",
+        BASE_DIR / "models_training/outputs/checkpoints/best_model_ectopy.pth",
         BASE_DIR / "signal_processing/config.yaml",
         BASE_DIR / "models_training/MODEL_INTENT.md",
         BASE_DIR / "models_training/metrics.py",
-        BASE_DIR / "validation/history.csv"
+        # BASE_DIR / "validation/history.csv" # Exclude if not present
     ]
     
     for src in artifacts:

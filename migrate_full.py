@@ -19,7 +19,7 @@ except ImportError as e:
     sys.exit(1)
 
 def migrate_full():
-    print(f"🚀 Starting FULL Migration (Trusted Data Mode)...")
+    print(f" >> Starting FULL Migration (Trusted Data Mode)...")
     
     orchestrator = RhythmOrchestrator()
     
@@ -43,7 +43,7 @@ def migrate_full():
         """)
         
         rows = cur.fetchall()
-        print(f"✓ Found {len(rows)} segments for migration.")
+        print(f" Found {len(rows)} segments for migration.")
         
         migrated_count = 0
         
@@ -133,6 +133,18 @@ def migrate_full():
 
             
             # X. Save to NEW table ecg_segments
+            # AND Update the old table to mark it as verified/trained
+            if is_trusted_source:
+                # Mark as Golden Data for Cumulative Training
+                cur.execute("""
+                    UPDATE ecg_features_annotatable
+                    SET is_verified = TRUE,
+                        mistake_target = FALSE,
+                        annotation_type = 'CONFIRMED',
+                        used_for_training = TRUE
+                    WHERE segment_id = %s;
+                """, (seg_id,))
+
             cur.execute("""
                 INSERT INTO ecg_segments (
                     segment_id,
@@ -172,10 +184,10 @@ def migrate_full():
                 conn.commit()
             
         conn.commit()
-        print(f"✅ Full Migration Complete! Total segments: {migrated_count}")
+        print(f"[SUCCESS] Full Migration Complete! Total segments: {migrated_count}")
         
     except Exception as e:
-        print(f"❌ Error during migration: {e}")
+        print(f"[ERROR] Error during migration: {e}")
         import traceback
         traceback.print_exc()
     finally:

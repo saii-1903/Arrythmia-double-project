@@ -211,7 +211,7 @@ class ECGRawDatasetSQL(torch.utils.data.Dataset):
         return signal.astype(np.float32)
 
     def __getitem__(self, idx):
-        sig, label_idx, ev_id, patient_id, weight = self.samples[idx]
+        sig, label_idx, ev_id, patient_id, weight, seg_id = self.samples[idx]
         if self.augment:
             sig = self._augment_signal(sig.copy())
             
@@ -335,10 +335,9 @@ def retrain_model(task="rhythm", num_epochs=30, batch_size=32, lr=5e-4):
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
     print("Using device:", device)
 
+    # [SAFETY GUARDRAILS]
     # ------------------------------------------------------------------
-    # 🛡️ SAFETY GUARDRAILS
-    # ------------------------------------------------------------------
-    print("\n🛡️  Verifying Class List Integrity...")
+    print("\nVerifying Class List Integrity...")
     
     if task == "rhythm":
         class_names = RHYTHM_CLASS_NAMES
@@ -355,7 +354,7 @@ def retrain_model(task="rhythm", num_epochs=30, batch_size=32, lr=5e-4):
         class_names = ECTOPY_CLASS_NAMES
         assert class_names[0] == "None", "Ectopy class 0 must be 'None'"
 
-    print(f"✅ Class Integrity Check Passed. Retraining on {len(class_names)} classes.")
+    print(f"[OK] Class Integrity Check Passed. Retraining on {len(class_names)} classes.")
     # ------------------------------------------------------------------
 
     # 1. Load full dataset
@@ -363,7 +362,7 @@ def retrain_model(task="rhythm", num_epochs=30, batch_size=32, lr=5e-4):
     n_samples = len(full_dataset)
 
     if n_samples < 10: # Minimum events for retraining
-        print(f"⛔ Not enough samples for training {task}")
+        print(f"[REJECTED] Not enough samples for training {task}")
         return
 
     # Labels for distribution and sampling
@@ -379,7 +378,7 @@ def retrain_model(task="rhythm", num_epochs=30, batch_size=32, lr=5e-4):
     unique_patients = set(p for p in patient_ids if p is not None)
     
     if not unique_patients or not full_dataset.has_patient_id:
-        print("⚠️  No patient IDs found. Using simple randomized split.")
+        print("[WARNING] No patient IDs found. Using simple randomized split.")
         indices = np.arange(n_samples)
         np.random.shuffle(indices)
         split = int(0.85 * len(indices))
@@ -410,7 +409,7 @@ def retrain_model(task="rhythm", num_epochs=30, batch_size=32, lr=5e-4):
         for pid in train_patients: train_idx.extend(patient_to_indices[pid])
         for pid in val_patients: val_idx.extend(patient_to_indices[pid])
         
-        print(f"✅ Split: {len(train_patients)} train patients, {len(val_patients)} val patients")
+        print(f" Split: {len(train_patients)} train patients, {len(val_patients)} val patients")
 
     # 3. Create Task-Specific Datasets
     # Re-use already loaded data but apply augmentation flag for train
@@ -478,14 +477,14 @@ def retrain_model(task="rhythm", num_epochs=30, batch_size=32, lr=5e-4):
                 "balanced_acc": balanced_acc,
                 "class_names": class_names
             }, ckpt_path)
-            print(f"  ⭐ Saved new best model (Bal Acc: {balanced_acc:.4f})")
+            print(f"  [BEST] Saved new best model (Bal Acc: {balanced_acc:.4f})")
 
-    print(f"\n✅ Retraining finished. Best Balanced Accuracy: {best_balanced_acc:.4f}")
+    print(f"\n[OK] Retraining finished. Best Balanced Accuracy: {best_balanced_acc:.4f}")
     
     # ------------------------------------------------------------------
-    # 🔧 POST-TRAINING: Mark segments as used
+    #  POST-TRAINING: Mark segments as used
     # ------------------------------------------------------------------
-    print("\n🔧 Marking trained segments as used in Database...")
+    print("\n Marking trained segments as used in Database...")
     try:
         conn_params = {
             "host": "localhost",
@@ -505,9 +504,9 @@ def retrain_model(task="rhythm", num_epochs=30, batch_size=32, lr=5e-4):
                         WHERE segment_id = ANY(%s)
                     """, (all_used_ids,))
                     conn.commit()
-                    print(f"✅ Marked {len(all_used_ids)} segments as used_for_training=TRUE.")
+                    print(f" Marked {len(all_used_ids)} segments as used_for_training=TRUE.")
     except Exception as e:
-        print(f"⚠️ Warning: Failed to mark segments as used: {e}")
+        print(f" Warning: Failed to mark segments as used: {e}")
 
     sys.stdout = logger.terminal
     logger.close()

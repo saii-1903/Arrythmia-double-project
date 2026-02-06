@@ -77,7 +77,9 @@ def get_segment_data(segment_id: int):
                     raw_signal,
                     pr_interval,
                     segment_fs,
-                    dataset_source
+                    dataset_source,
+                    is_verified,
+                    mistake_target
                 FROM ecg_features_annotatable
                 WHERE segment_id = %s
                 """,
@@ -105,6 +107,8 @@ def get_segment_data(segment_id: int):
                 "pr_interval",
                 "segment_fs",
                 "dataset_source",
+                "is_verified",
+                "mistake_target"
             ]
 
             data = {cols[i]: row[i] for i in range(len(cols))}

@@ -19,7 +19,7 @@ from tqdm import tqdm
 # CONFIG
 # ----------------------------------------
 
-JSON_FOLDER = Path(r"C:\Users\Lifesigns_LS\Documents\porject\Transformers (2)\Transformers\merged_data")
+JSON_FOLDER = Path("data/converted_ecg")
 FS = 250
 
 conn = psycopg2.connect(
@@ -34,7 +34,11 @@ cur = conn.cursor()
 # ----------------------------------------
 # Import normalize_label from data_loader
 # ----------------------------------------
-from data_loader import normalize_label   # ⬅ IMPORTANT
+import sys
+# Add project root to sys.path to allow imports from models_training
+sys.path.append(str(Path(__file__).resolve().parent.parent))
+
+from models_training.data_loader import normalize_label   # FIXED IMPORT
 
 
 # ----------------------------------------
@@ -63,8 +67,8 @@ def clean_json(obj):
 
 INSERT_SQL = """
 INSERT INTO ecg_features_annotatable
-(filename, segment_index, raw_signal, features_json, pr_interval, arrhythmia_label)
-VALUES (%s, %s, %s, %s, %s, %s)
+(filename, segment_index, raw_signal, features_json, pr_interval, arrhythmia_label, dataset_source)
+VALUES (%s, %s, %s, %s, %s, %s, %s)
 ON CONFLICT DO NOTHING;
 """
 
@@ -169,6 +173,9 @@ def main():
             feats_clean = clean_json(feats)
             pr_clean = None if pr is None else float(pr)
 
+            # Get dataset from JSON or filename
+            dataset = data.get("dataset", "Unknown") 
+            
             # SQL insert
             cur.execute(
                 INSERT_SQL,
@@ -178,14 +185,15 @@ def main():
                     signal.tolist(),
                     json.dumps(feats_clean),
                     pr_clean,
-                    label
+                    label,
+                    dataset  # <--- ADD THIS
                 )
             )
 
         except Exception as e:
             print(f"ERROR in {js_file.name}: {e}")
 
-    print("✔ SQL import completed.")
+    print("[SUCCESS] SQL import completed.")
 
 
 if __name__ == "__main__":

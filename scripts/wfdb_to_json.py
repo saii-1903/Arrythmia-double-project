@@ -5,15 +5,29 @@ import numpy as np
 from pathlib import Path
 from tqdm import tqdm
 
-INPUT = Path(r"data/mitdb_data")
-OUTPUT = Path(r"C:\Users\Lifesigns_LS\Documents\porject\Transformers (2)\Transformers\converted\mitdb")
+INPUT = Path("data/mitdb_data")
+OUTPUT = Path("data/converted_ecg")
 OUTPUT.mkdir(parents=True, exist_ok=True)
 
 MITDB_LABEL_MAP = {
     "N": "Sinus Rhythm",
-    "A": "Atrial Fibrillation",
+    "A": "Atrial Premature Contraction",  # FIXED: 'A' is APC, not AFIB
     "V": "PVCs",
-    "/": "Supraventricular Tachycardia"
+    "/": "Paced Rhythm",                 # FIXED: '/' is Paced, not SVT
+    "f": "Atrial Fibrillation",         # (Note: AFIB is usually auxiliary, but 'f' is sometimes used)
+    "!": "Ventricular Flutter/Fibrillation"
+}
+
+# Priority Hierarchy (Higher number = Higher Priority)
+LABEL_PRIORITY = {
+    "Ventricular Flutter/Fibrillation": 100,
+    "Supraventricular Tachycardia": 90,
+    "Atrial Fibrillation": 80,
+    "Atrial Flutter": 75,
+    "PVCs": 50,
+    "Atrial Premature Contraction": 40,
+    "Paced Rhythm": 20,
+    "Sinus Rhythm": 1
 }
 
 SEG_LEN = 2500  # 10 sec * 250 Hz
@@ -53,7 +67,9 @@ def convert_record(record_name):
             seg_beats = [beat_labels[s] for s in beat_labels if start <= s < end]
 
             if seg_beats:
-                label = max(seg_beats, key=seg_beats.count)
+                # PRIORITY LOGIC: Take the most severe arrhythmia in the segment
+                # instead of simple majority, which hides short runs of arrhythmia.
+                label = max(seg_beats, key=lambda x: LABEL_PRIORITY.get(x, 0))
             else:
                 label = "Sinus Rhythm"
 
@@ -72,26 +88,26 @@ def convert_record(record_name):
         return n_segments
         
     except FileNotFoundError:
-        print(f"⚠️  Record {record_name} not found")
+        print(f"[WARN]  Record {record_name} not found")
         return 0
     except Exception as e:
-        print(f"❌ Error processing {record_name}: {e}")
+        print(f"[ERROR] Error processing {record_name}: {e}")
         return 0
 
 def main():
     records = ["100", "101", "102", "103", "104", "105", "106", "107", "108"]
     total_segments = 0
     
-    print(f"🔄 Converting {len(records)} MITDB records to JSON...")
+    print(f"[PROCESSING] Converting {len(records)} MITDB records to JSON...")
     
     for rec in tqdm(records, desc="Records", unit="rec"):
         segments = convert_record(rec)
         total_segments += segments
     
-    print(f"\n✅ Conversion complete!")
-    print(f"   • Records: {len(records)}")
-    print(f"   • Total segments: {total_segments}")
-    print(f"   • Output: {OUTPUT}")
+    print(f"\n[DONE] Conversion complete!")
+    print(f"   - Records: {len(records)}")
+    print(f"   - Total segments: {total_segments}")
+    print(f"   - Output: {OUTPUT}")
 
 if __name__ == "__main__":
     main()

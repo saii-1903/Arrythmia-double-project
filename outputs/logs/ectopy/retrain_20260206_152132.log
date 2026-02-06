@@ -1,0 +1,26 @@
+======================================================================
+RETRAINING SESSION STARTED: 2026-02-06 15:21:32
+TASK: ECTOPY
+Log file: outputs\logs\ectopy\retrain_20260206_152132.log
+Epochs: 2, Batch Size: 32, LR: 0.0005
+======================================================================
+
+Using device: cpu
+
+Verifying Class List Integrity...
+[OK] Class Integrity Check Passed. Retraining on 4 classes.
+Connecting to DB for task: ectopy (Event-based extraction)...
+Fetched 14991 segments. Extracting valid training events...
+[SQL DATASET] Loaded 993 training events into RAM.
+
+EVENT DISTRIBUTION (ECTOPY)
+  00 None                           -> 993
+  01 PVC                            -> 0
+  02 PAC                            -> 0
+  03 Run                            -> 0
+[WARNING] No patient IDs found. Using simple randomized split.
+Epoch 01 | Train Loss: 0.0116 | Val Loss: 0.0000 | Bal Acc: 0.2500
+  [BEST] Saved new best model (Bal Acc: 0.2500)
+Epoch 02 | Train Loss: 0.0000 | Val Loss: 0.0000 | Bal Acc: 0.2500
+
+[OK] Retraining finished. Best Balanced Accuracy: 0.2500
